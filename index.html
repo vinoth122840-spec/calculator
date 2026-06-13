@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator — CodSoft Task 3</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f2f5;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .calc {
+      width: 320px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      overflow: hidden;
+    }
+
+    /* Display */
+    .display {
+      padding: 1.5rem 1.25rem 1rem;
+      background: #1a1a2e;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .expr {
+      font-size: 13px;
+      color: rgba(255,255,255,0.45);
+      min-height: 18px;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .result {
+      font-size: 38px;
+      font-weight: 300;
+      color: #ffffff;
+      word-break: break-all;
+      text-align: right;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+
+    /* Button grid */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    button.key {
+      border: none;
+      border-top: 1px solid #f0f0f0;
+      border-right: 1px solid #f0f0f0;
+      background: #ffffff;
+      color: #1a1a2e;
+      font-size: 18px;
+      font-weight: 400;
+      font-family: inherit;
+      height: 68px;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+      outline: none;
+    }
+
+    button.key:nth-child(4n) { border-right: none; }
+
+    button.key:hover { background: #f7f7f7; }
+    button.key:active { transform: scale(0.93); background: #efefef; }
+
+    /* Utility row (AC, +/−, %) */
+    button.key.util {
+      background: #f0f2f5;
+      color: #555;
+      font-size: 15px;
+    }
+    button.key.util:hover { background: #e4e6ea; }
+
+    /* Operator keys */
+    button.key.op {
+      background: #fff3e0;
+      color: #e65100;
+      font-size: 22px;
+    }
+    button.key.op:hover { background: #ffe0b2; }
+
+    /* Equals key */
+    button.key.eq {
+      background: #e65100;
+      color: #ffffff;
+      font-size: 24px;
+    }
+    button.key.eq:hover { background: #bf360c; }
+
+    /* Zero spans 2 columns */
+    button.key.zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="keys">
+    <!-- Row 1 -->
+    <button class="key util" onclick="clearAll()">AC</button>
+    <button class="key util" onclick="toggleSign()">+/−</button>
+    <button class="key util" onclick="percent()">%</button>
+    <button class="key op"   onclick="inputOp('/')">÷</button>
+
+    <!-- Row 2 -->
+    <button class="key" onclick="inputNum('7')">7</button>
+    <button class="key" onclick="inputNum('8')">8</button>
+    <button class="key" onclick="inputNum('9')">9</button>
+    <button class="key op" onclick="inputOp('*')">×</button>
+
+    <!-- Row 3 -->
+    <button class="key" onclick="inputNum('4')">4</button>
+    <button class="key" onclick="inputNum('5')">5</button>
+    <button class="key" onclick="inputNum('6')">6</button>
+    <button class="key op" onclick="inputOp('-')">−</button>
+
+    <!-- Row 4 -->
+    <button class="key" onclick="inputNum('1')">1</button>
+    <button class="key" onclick="inputNum('2')">2</button>
+    <button class="key" onclick="inputNum('3')">3</button>
+    <button class="key op" onclick="inputOp('+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="key zero" onclick="inputNum('0')">0</button>
+    <button class="key" onclick="inputDot()">.</button>
+    <button class="key eq"   onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let cur = '0', prev = '', op = null, fresh = false;
+
+  const resEl  = document.getElementById('result');
+  const exprEl = document.getElementById('expr');
+
+  const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+  function update() {
+    resEl.textContent = cur.length > 12
+      ? parseFloat(cur).toExponential(4)
+      : cur;
+  }
+
+  function inputNum(d) {
+    if (fresh) { cur = d; fresh = false; }
+    else cur = (cur === '0' && d !== '.') ? d : cur + d;
+    update();
+  }
+
+  function inputDot() {
+    if (fresh) { cur = '0.'; fresh = false; }
+    else if (!cur.includes('.')) cur += '.';
+    update();
+  }
+
+  function inputOp(o) {
+    if (op && !fresh) calculate(true);
+    prev = cur; op = o; fresh = true;
+    exprEl.textContent = `${prev} ${opSymbol[o]}`;
+  }
+
+  function calculate(chain) {
+    if (!op || !prev) return;
+    const a = parseFloat(prev), b = parseFloat(cur);
+    let r;
+    if      (op === '+') r = a + b;
+    else if (op === '-') r = a - b;
+    else if (op === '*') r = a * b;
+    else if (op === '/') r = b === 0 ? null : a / b;
+
+    if (!chain) {
+      exprEl.textContent = `${prev} ${opSymbol[op]} ${cur} =`;
+    }
+
+    if (r === null) { cur = 'Error'; }
+    else {
+      const rounded = parseFloat(r.toFixed(10));
+      cur = String(rounded);
+    }
+    op = null; prev = ''; fresh = !chain;
+    update();
+  }
+
+  function clearAll() {
+    cur = '0'; prev = ''; op = null; fresh = false;
+    exprEl.textContent = '';
+    update();
+  }
+
+  function toggleSign() {
+    if (cur !== '0' && cur !== 'Error') {
+      cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur;
+    }
+    update();
+  }
+
+  function percent() {
+    const v = parseFloat(cur);
+    if (!isNaN(v)) { cur = String(v / 100); update(); }
+  }
+
+  /* Keyboard support */
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+    else if (e.key === '.')            inputDot();
+    else if (['+','-','*','/'].includes(e.key)) inputOp(e.key);
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape')       clearAll();
+    else if (e.key === 'Backspace') {
+      if (!fresh && cur.length > 1) cur = cur.slice(0, -1);
+      else cur = '0';
+      update();
+    }
+  });
+</script>
+
+</body>
+</html>
